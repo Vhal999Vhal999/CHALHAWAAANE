@@ -3,6 +3,7 @@ import os
 import time
 from typing import Optional, Union
 
+from pyrogram.errors import FloodWait
 from pyrogram.types import InlineKeyboardButton, InlineKeyboardMarkup, Voice
 
 import config
@@ -13,6 +14,18 @@ from VIVAANXMUSIC.utils.formatters import (
     get_readable_time,
     seconds_to_min,
 )
+
+
+async def safe_edit_text(message, text, reply_markup=None):
+    """Edit a status message without letting Telegram rate limits stop a download."""
+    try:
+        return await message.edit_text(text, reply_markup=reply_markup)
+    except FloodWait:
+        # Progress/status edits are optional; don't retry immediately and trigger another FloodWait.
+        return None
+    except Exception:
+        # A deleted/uneditable status message must not interrupt media downloading.
+        return None
 
 
 class TeleAPI:
@@ -117,8 +130,9 @@ class TeleAPI:
                     low, high, check = int(lower[counter]), int(higher[counter]), int(checker[counter])
                     if low < percentage_i <= high and high == check:
                         try:
-                            await mystic.edit_text(
-                                text=_["tg_1"].format(
+                            await safe_edit_text(
+                                mystic,
+                                _["tg_1"].format(
                                     app.mention, total_size, completed_size, str(percentage)[:5], speed_h, eta
                                 ),
                                 reply_markup=upl,
@@ -138,9 +152,9 @@ class TeleAPI:
                     elapsed = get_readable_time(int(time.time() - speed_counter[message.id]))
                 except Exception:
                     elapsed = "0 sᴇᴄᴏɴᴅs"
-                await mystic.edit_text(_["tg_2"].format(elapsed))
+                await safe_edit_text(mystic, _["tg_2"].format(elapsed))
             except Exception:
-                await mystic.edit_text(_["tg_3"])
+                await safe_edit_text(mystic, _["tg_3"])
 
         task = asyncio.create_task(down_load())
         config.lyrical[mystic.id] = task
