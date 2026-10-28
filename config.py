@@ -87,15 +87,15 @@ STICKERS = [
     "CAACAgUAAxkBAAFOuWNqUMj28Rrfpr3APoGQH5oC2qGq7wACwyAAAh7UeVa0AcYt3xU9tzwE",
     "CAACAgUAAxkBAAFOzY5qUf7pqrHwL11t17WP478cstKPAQACOhsAAm8FeVa4Vkbih4qtXzwE",
 ]
-HELP_IMG_URL = "https://files.catbox.moe/m3fyh9.jpg"
-PING_VID_URL = "https://files.catbox.moe/qyoe2w.jpg"
-PLAYLIST_IMG_URL = "https://files.catbox.moe/9m0pys.jpg"
-STATS_VID_URL = "https://files.catbox.moe/gq4hkk.jpg"
-TELEGRAM_AUDIO_URL = "https://files.catbox.moe/p82vwn.jpg"
-TELEGRAM_VIDEO_URL = "https://files.catbox.moe/mmdz7d.jpg"
-STREAM_IMG_URL = "https://files.catbox.moe/3fl186.jpg"
-SOUNCLOUD_IMG_URL = "https://files.catbox.moe/drua0p.jpg"
-YOUTUBE_IMG_URL = "https://files.catbox.moe/0yxqt1.jpg"
+HELP_IMG_URL = "https://graph.org/file/7a1d39ae5110f924df1e3-cc426ed40ed5df45a1.jpg"
+PING_VID_URL = "https://graph.org/file/b573b60c51b1efb403a4c-b4fd54da6c6845af79.jpg"
+PLAYLIST_IMG_URL = "https://graph.org/file/cfd8be24d7dafc2435d6e-4886e9e1ceba3596cf.jpg"
+STATS_VID_URL = "https://graph.org/file/7a1d39ae5110f924df1e3-cc426ed40ed5df45a1.jpg"
+TELEGRAM_AUDIO_URL = "https://graph.org/file/b573b60c51b1efb403a4c-b4fd54da6c6845af79.jpg"
+TELEGRAM_VIDEO_URL = "https://graph.org/file/b573b60c51b1efb403a4c-b4fd54da6c6845af79.jpg"
+STREAM_IMG_URL = "https://graph.org/file/cfd8be24d7dafc2435d6e-4886e9e1ceba3596cf.jpg"
+SOUNCLOUD_IMG_URL = "https://graph.org/file/7a1d39ae5110f924df1e3-cc426ed40ed5df45a1.jpg"
+YOUTUBE_IMG_URL = "https://graph.org/file/cfd8be24d7dafc2435d6e-4886e9e1ceba3596cf.jpg"
 SPOTIFY_ARTIST_IMG_URL = SPOTIFY_ALBUM_IMG_URL = SPOTIFY_PLAYLIST_IMG_URL = YOUTUBE_IMG_URL
 # ── Helpers ────────────────────────────────────────────────────────────────────
 def time_to_seconds(time: str) -> int:
