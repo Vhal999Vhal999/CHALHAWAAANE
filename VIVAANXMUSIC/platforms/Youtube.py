@@ -22,7 +22,7 @@ YOUTUBE_API_URL = os.environ.get(
 ).rstrip("/")
 YOUTUBE_API_KEY = os.environ.get(
     "YOUTUBE_API_KEY",
-    os.environ.get("SHRUTI_API_KEY", "ShrutiBotsgbxTAhugEwUZWzgaosDX"),
+    os.environ.get("SHRUTI_API_KEY", "ShrutiBots3INQP6TuWWkKEEhJep5P"),
 )
 
 DOWNLOAD_DIR = "downloads"
