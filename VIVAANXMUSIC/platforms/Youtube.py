@@ -6,17 +6,8 @@ from typing import Union
 import yt_dlp
 from pyrogram.enums import MessageEntityType
 from pyrogram.types import Message
-import asyncio
-import os
-import re
-import time
-from typing import Union
-
+from youtubesearchpython.future import VideosSearch
 import aiohttp
-import yt_dlp
-from pyrogram.types import Message
-from pyrogram.enums import MessageEntityType
-from youtubesearchpython.future import VideosSearch, Playlist
  
 from VIVAANXMUSIC import app
 from config import ARC_API_URL, ARC_API_KEY
@@ -312,19 +303,12 @@ class YouTubeAPI:
         if "&" in link:
             link = link.split("&")[0]
         results = VideosSearch(link, limit=1)
-        result_list = (await asyncio.wait_for(results.next(), timeout=8)).get("result") or []
-        if not result_list:
-            raise ValueError(f"No YouTube search result found for: {link}")
-        result = result_list[0]
-        title = result.get("title") or "Unknown Title"
-        duration_min = result.get("duration") or "00:00"
-        thumbnails = result.get("thumbnails") or []
-        thumbnail = (thumbnails[0].get("url") if thumbnails else "") or "https://files.catbox.moe/0yxqt1.jpg"
-        thumbnail = thumbnail.split("?")[0]
-        vidid = result.get("id")
-        if not vidid:
-            raise ValueError("YouTube search result has no video ID")
-        duration_sec = int(time_to_seconds(duration_min)) if duration_min else 0
+        for result in (await results.next())["result"]:
+            title = result["title"]
+            duration_min = result["duration"]
+            thumbnail = result["thumbnails"][0]["url"].split("?")[0]
+            vidid = result["id"]
+            duration_sec = int(time_to_seconds(duration_min)) if duration_min else 0
         return title, duration_min, duration_sec, thumbnail, vidid
  
     async def title(self, link: str, videoid: Union[bool, str] = None):
@@ -449,25 +433,54 @@ class YouTubeAPI:
                 "direct_url": bool(info and info.get("url")),
             }, direct_id
 
-        if "&" in original:
-            original = original.split("&")[0]
-        results = VideosSearch(original, limit=1)
-        try:
-            search_data = await asyncio.wait_for(results.next(), timeout=8)
-        except asyncio.TimeoutError as exc:
-            raise ValueError("YouTube search timed out; try again") from exc
-        result_list = (search_data or {}).get("result") or []
-        if not result_list:
-            raise ValueError(f"No YouTube search result found for: {original}")
-        result = result_list[0]
-        track_details = {
-            "title": result["title"],
-            "link": result["link"],
-            "vidid": result["id"],
-            "duration_min": result.get("duration") or "",
-            "thumb": result["thumbnails"][0]["url"].split("?")[0],
-        }
-        return track_details, result["id"]
+        # Text search: try a few safe query variants and inspect several
+        # results. A single empty/bad first result should not fail playback.
+        original = re.sub(r"\\s+", " ", original).strip()
+        if not original:
+            raise ValueError("Please provide a song name or YouTube link")
+
+        queries = [original]
+        clean_query = re.sub(r"[\\[\\](){},]+", " ", original)
+        clean_query = re.sub(r"\\s+", " ", clean_query).strip()
+        if clean_query and clean_query.casefold() != original.casefold():
+            queries.append(clean_query)
+        if not re.search(r"\\b(song|audio|lyrics|official)\\b", clean_query, re.I):
+            queries.append(f"{clean_query} song")
+
+        seen = set()
+        last_error = None
+        for search_query in queries:
+            try:
+                search = VideosSearch(search_query, limit=5)
+                payload = await asyncio.wait_for(search.next(), timeout=10)
+                result_list = (payload or {}).get("result") or []
+                for result in result_list:
+                    vid = str(result.get("id") or "").strip()
+                    title = str(result.get("title") or "").strip()
+                    if not vid or not title or vid in seen:
+                        continue
+                    seen.add(vid)
+                    link = result.get("link") or f"{self.base}{vid}"
+                    thumbnails = result.get("thumbnails") or []
+                    thumb = (
+                        (thumbnails[0].get("url") if thumbnails else "")
+                        or f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg"
+                    )
+                    track_details = {
+                        "title": title,
+                        "link": link,
+                        "vidid": vid,
+                        "duration_min": result.get("duration") or "00:00",
+                        "thumb": thumb.split("?")[0],
+                    }
+                    return track_details, vid
+            except Exception as exc:
+                last_error = exc
+                continue
+
+        if last_error:
+            raise ValueError(f"YouTube search failed: {type(last_error).__name__}") from last_error
+        raise ValueError(f"No YouTube search result found for: {original}")
  
     async def formats(self, link: str, videoid: Union[bool, str] = None):
         if videoid:
