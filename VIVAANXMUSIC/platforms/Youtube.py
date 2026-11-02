@@ -6,8 +6,17 @@ from typing import Union
 import yt_dlp
 from pyrogram.enums import MessageEntityType
 from pyrogram.types import Message
-from youtubesearchpython.future import VideosSearch
+import asyncio
+import os
+import re
+import time
+from typing import Union
+
 import aiohttp
+import yt_dlp
+from pyrogram.types import Message
+from pyrogram.enums import MessageEntityType
+from youtubesearchpython.future import VideosSearch, Playlist
  
 from VIVAANXMUSIC import app
 from config import ARC_API_URL, ARC_API_KEY
@@ -303,12 +312,19 @@ class YouTubeAPI:
         if "&" in link:
             link = link.split("&")[0]
         results = VideosSearch(link, limit=1)
-        for result in (await results.next())["result"]:
-            title = result["title"]
-            duration_min = result["duration"]
-            thumbnail = result["thumbnails"][0]["url"].split("?")[0]
-            vidid = result["id"]
-            duration_sec = int(time_to_seconds(duration_min)) if duration_min else 0
+        result_list = (await asyncio.wait_for(results.next(), timeout=8)).get("result") or []
+        if not result_list:
+            raise ValueError(f"No YouTube search result found for: {link}")
+        result = result_list[0]
+        title = result.get("title") or "Unknown Title"
+        duration_min = result.get("duration") or "00:00"
+        thumbnails = result.get("thumbnails") or []
+        thumbnail = (thumbnails[0].get("url") if thumbnails else "") or "https://files.catbox.moe/0yxqt1.jpg"
+        thumbnail = thumbnail.split("?")[0]
+        vidid = result.get("id")
+        if not vidid:
+            raise ValueError("YouTube search result has no video ID")
+        duration_sec = int(time_to_seconds(duration_min)) if duration_min else 0
         return title, duration_min, duration_sec, thumbnail, vidid
  
     async def title(self, link: str, videoid: Union[bool, str] = None):
@@ -436,9 +452,13 @@ class YouTubeAPI:
         if "&" in original:
             original = original.split("&")[0]
         results = VideosSearch(original, limit=1)
-        result_list = (await results.next()).get("result") or []
+        try:
+            search_data = await asyncio.wait_for(results.next(), timeout=8)
+        except asyncio.TimeoutError as exc:
+            raise ValueError("YouTube search timed out; try again") from exc
+        result_list = (search_data or {}).get("result") or []
         if not result_list:
-            raise ValueError("No YouTube search result found")
+            raise ValueError(f"No YouTube search result found for: {original}")
         result = result_list[0]
         track_details = {
             "title": result["title"],
