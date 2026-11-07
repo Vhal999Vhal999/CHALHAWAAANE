@@ -1,5 +1,4 @@
 import asyncio
-import os
 import shlex
 from typing import Tuple
 
@@ -33,15 +32,14 @@ def install_req(cmd: str) -> Tuple[str, str, int, int]:
 
 
 def git():
-    # Heroku deploys the repository contents into an immutable slug.
-    # Never run GitHub fetch/pull during dyno boot or /restart.
-    if (
-        os.getenv("DYNO")
-        or os.getenv("HEROKU_APP_NAME")
-        or os.getenv("HEROKU")
-    ):
+    # Heroku deploys an application slug, not a Git working tree.
+    # Never run Repo.init(), fetch(), or pull() during Heroku startup.
+    # Deploy new code through Heroku's deployment pipeline instead.
+    import os
+
+    if os.environ.get("DYNO"):
         LOGGER(__name__).info(
-            "Heroku detected: skipping GitHub fetch/pull; using deployed application code."
+            "Heroku detected: skipping runtime Git fetch/pull."
         )
         return
 
