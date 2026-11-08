@@ -7,7 +7,7 @@ from typing import Union
 from ntgcalls import TelegramServerError
 from pyrogram import Client
 from pyrogram.enums import ChatType
-from pyrogram.errors import ChatAdminRequired, ChatSendPlainForbidden, ChatWriteForbidden, Forbidden, FloodWait
+from pyrogram.errors import ChatAdminRequired, ChatSendPlainForbidden, ChatWriteForbidden, Forbidden
 from pyrogram.handlers import RawUpdateHandler
 from pyrogram.raw.functions.channels import GetFullChannel
 from pyrogram.raw.functions.messages import GetFullChat
@@ -812,17 +812,7 @@ class Call:
                 schedule_stream_card(chat_id=chat_id, original_chat_id=original_chat_id, videoid=videoid, user_id=requester_id, caption=_["stream_1"].format(f"https://t.me/{app.username}?start=info_{videoid}", title[:23], current.get("dur"), user), button=button, markup="tg")
                 return
             elif "vid_" in queued:
-                try:
-                    mystic = await app.send_message(original_chat_id, _["call_7"])
-                except FloodWait as e:
-                    # This status message is optional; do not delay song playback
-                    # just because Telegram temporarily rate-limited notifications.
-                    LOGGER(__name__).warning(
-                        "FloodWait while sending playback status | chat=%s | wait=%s seconds",
-                        original_chat_id,
-                        e.value,
-                    )
-                    mystic = _SilentMystic()
+                mystic = await app.send_message(original_chat_id, _["call_7"])
                 file_path, direct, source_mode = await self._download_youtube_queue_source(videoid, title, mystic, streamtype)
                 if not file_path:
                     try:
