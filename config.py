@@ -42,7 +42,7 @@ OCR_SPACE_API_KEY = getenv("OCR_SPACE_API_KEY", "helloworld")  # optional shared
 
 # Vars For API End Pont.
 ARC_API_URL = getenv("ARC_API_URL", "https://api.arcmusic.fun")
-ARC_API_KEY = getenv("ARC_API_KEY", "ARC4671e290cb3ff11230be62")
+ARC_API_KEY = getenv("ARC_API_KEY", "ARCbb2204210054d2c25478e9")
 
 # ── Hosting / deployment ───────────────────────────────────────────────────────
 HEROKU_APP_NAME = getenv("HEROKU_APP_NAME")
