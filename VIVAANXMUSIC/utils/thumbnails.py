@@ -170,7 +170,7 @@ def _build_thumbnail(image_bytes, title, duration, views, output_file):
         stroke_fill="black",
     )
 
-    stats = f"YouTube : {views} | Time : {duration} | Player : @Kittuxmusic121bot"
+    stats = f"YouTube : {views} | Time : {duration} | Player : @Queenhoneybot"
     stats_width = text_width(stats, details_font)
     if stats_width > 1220:
         stats = stats[: max(20, int(len(stats) * 1220 / stats_width) - 3)] + "..."
