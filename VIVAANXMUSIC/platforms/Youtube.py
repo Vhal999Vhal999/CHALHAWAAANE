@@ -12,7 +12,7 @@ import yt_dlp
 
 # ── Config ────────────────────────────────────────────────────
 API_URL = os.getenv("API_URL", "http://localhost:8000").rstrip("/")
-API_KEY = os.getenv("API_KEY", "")
+API_KEY = os.getenv("API_KEY", "riteshfree9cb4438e0a8b98aa3b17ec7f")
 
 # ── Dynamic imports with graceful fallbacks ───────────────────
 try:
@@ -28,12 +28,12 @@ except ImportError:
     VideosSearch = None; Playlist = None
 
 try:
-    from AviaxMusic.utils.database import is_on_off
+    from VIVAANXMUSIC.utils.database import is_on_off
 except ImportError:
     async def is_on_off(*a, **k): return True
 
 try:
-    from AviaxMusic.utils.formatters import time_to_seconds
+    from VIVAANXMUSIC.utils.formatters import time_to_seconds
 except ImportError:
     def time_to_seconds(s):
         if not s: return 0
