@@ -1,114 +1,102 @@
 # =======================================================
 # JOIN REQUEST -> PRIVATE WELCOME
-# Queenupdate / VIVAANXMUSIC
+# Robust handler for Queenupdate / VIVAANXMUSIC
 # =======================================================
 
 import html
 import random
+import logging
 
-from pyrogram import filters
 from pyrogram.types import ChatJoinRequest, InlineKeyboardMarkup
 
 import config
-from VIVAANXMUSIC import app, LOGGER
+from VIVAANXMUSIC import app
 from VIVAANXMUSIC.button_styles import primary_button, success_button
-from config import START_VIDS
+from VIVAANXMUSIC.utils.database import get_lang
 from strings import get_string
+
+_LOG = logging.getLogger(__name__)
 
 
 @app.on_chat_join_request()
 async def join_request_welcome(client, request: ChatJoinRequest):
-    """Send a private welcome when Telegram delivers a join-request update."""
-    user = getattr(request, "from_user", None)
+    user = request.from_user
     if not user:
-        LOGGER("JOIN_REQUEST").warning("Join request received without from_user.")
         return
 
-    chat = getattr(request, "chat", None)
-    chat_id = getattr(request, "user_chat_id", None)
-    if not chat_id:
-        # Fallback works only if the user has already opened the bot privately.
-        chat_id = user.id
+    # Telegram supplies user_chat_id specifically for contacting a user
+    # after a join request. It is time-limited (about 5 minutes).
+    user_chat_id = getattr(request, "user_chat_id", None)
+    if not user_chat_id:
+        _LOG.warning(
+            "[JOIN REQUEST] No user_chat_id received for user %s in chat %s",
+            user.id, request.chat.id
+        )
+        return
 
-    group_title = html.escape(getattr(chat, "title", None) or "THIS GROUP")
-    language = "en"
-
-    # Use the default language directly: a join-request event must not depend
-    # on MongoDB being available just to send the welcome message.
+    # Language/database lookup must never prevent the welcome message.
     try:
-        _ = get_string(language)
-        keyboard = InlineKeyboardMarkup(
-            [
-                [
-                    primary_button(
-                        text=_["S_B_3"],
-                        callback_data="open_help",
-                    )
-                ],
-                [
-                    success_button(
-                        text=_["S_B_2"],
-                        url=config.SUPPORT_CHANNEL,
-                    ),
-                    success_button(
-                        text=_["S_B_4"],
-                        url=config.SUPPORT_CHAT,
-                    ),
-                ],
-            ]
-        )
-    except Exception as ex:
-        LOGGER("JOIN_REQUEST").error(
-            "Could not build welcome buttons: %s", ex
-        )
-        keyboard = None
+        language = await get_lang(request.chat.id)
+        strings = get_string(language)
+        help_text = strings.get("S_B_3", "Help")
+        channel_text = strings.get("S_B_2", "Updates")
+        support_text = strings.get("S_B_4", "Support")
+    except Exception:
+        _LOG.exception("[JOIN REQUEST] Language lookup failed; using defaults")
+        help_text, channel_text, support_text = "Help", "Updates", "Support"
 
+    group_title = html.escape(request.chat.title or "THIS GROUP")
     caption = (
-        f"<b>❏ ˹ᴡєʟᴄᴏϻє, {user.mention} 🇮🇳˼</b>\n\n"
-        f"˹ʏᴏᴜʀ ʀєǫᴜєsᴛ ᴛᴏ ᴊᴏɪη <b>{group_title}</b> "
-        f"ʜᴀs ʙєєη ʀєᴄєɪᴠєᴅ˼ ✅\n\n"
-        f"˹єηᴊσʏ ᴜηʟɪϻɪᴛєᴅ ϻᴜsɪᴄ ᴀηᴅ ᴠɪʙєs˼ 🎧\n\n"
-        f"❏ ʜɪɢʜ ǫᴜᴀʟɪᴛʏ ϻᴜsɪᴄ 🎶\n"
-        f"❏ ғᴀsᴛ & sϻᴏᴏᴛʜ ᴘʟᴀʏʙᴀᴄᴋ ♡\n"
-        f"❏ sᴛᴀʙʟє ϻᴜsɪᴄ єxᴘєʀɪєηᴄє ✨\n\n"
-        f"˹ᴜsє /start ᴛᴏ ʙєɢɪη˼"
+        f"<b>Welcome, {user.mention} 🇮🇳</b>\n\n"
+        f"Your request to join <b>{group_title}</b> has been received. ✅\n\n"
+        "Enjoy unlimited music and vibes! 🎧\n\n"
+        "❏ High quality music 🎶\n"
+        "❏ Fast & smooth playback ♡\n"
+        "❏ Stable music experience ✨\n\n"
+        "Use /start to begin."
     )
 
-    LOGGER("JOIN_REQUEST").info(
-        "Join request received: user_id=%s chat_id=%s private_chat_id=%s",
-        user.id,
-        getattr(chat, "id", None),
-        chat_id,
-    )
+    keyboard = InlineKeyboardMarkup([
+        [primary_button(text=help_text, callback_data="open_help")],
+        [
+            success_button(text=channel_text, url=config.SUPPORT_CHANNEL),
+            success_button(text=support_text, url=config.SUPPORT_CHAT),
+        ],
+    ])
 
+    # Try the configured welcome image first. If Telegram rejects the image
+    # or the media request fails, still deliver the welcome as plain text.
     try:
+        photo = random.choice(config.START_VIDS)
         await client.send_photo(
-            chat_id=chat_id,
-            photo=random.choice(START_VIDS),
+            chat_id=user_chat_id,
+            photo=photo,
             caption=caption,
             reply_markup=keyboard,
         )
-        LOGGER("JOIN_REQUEST").info(
-            "Private welcome sent to user_id=%s", user.id
+        _LOG.info(
+            "[JOIN REQUEST] Welcome photo sent to user %s for chat %s",
+            user.id, request.chat.id
         )
-    except Exception as photo_error:
-        LOGGER("JOIN_REQUEST").warning(
-            "Welcome photo failed for user_id=%s: %s. Trying text fallback.",
-            user.id,
-            photo_error,
+        return
+    except Exception:
+        _LOG.exception("[JOIN REQUEST] Photo welcome failed; trying text")
+
+    try:
+        await client.send_message(
+            chat_id=user_chat_id,
+            text=caption,
+            reply_markup=keyboard,
+            disable_web_page_preview=True,
         )
-        try:
-            await client.send_message(
-                chat_id=chat_id,
-                text=caption,
-                reply_markup=keyboard,
-            )
-            LOGGER("JOIN_REQUEST").info(
-                "Text fallback sent to user_id=%s", user.id
-            )
-        except Exception as send_error:
-            LOGGER("JOIN_REQUEST").error(
-                "Could not privately message user_id=%s: %s",
-                user.id,
-                send_error,
-            )
+        _LOG.info(
+            "[JOIN REQUEST] Text welcome sent to user %s for chat %s",
+            user.id, request.chat.id
+        )
+    except Exception:
+        _LOG.exception(
+            "[JOIN REQUEST] Could not DM user %s for chat %s. "
+            "Check that the join request update arrived and was handled "
+            "within Telegram's user_chat_id time window.",
+            user.id, request.chat.id
+        )
