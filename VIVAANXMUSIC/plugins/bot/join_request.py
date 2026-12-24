@@ -16,7 +16,7 @@ from pyrogram.types import (
 
 import config
 from VIVAANXMUSIC import app
-from VIVAANXMUSIC.plugins.bot.start import shivi_PIC
+from VIVAANXMUSIC.plugins.bot.start import VIVAANXMUSIC_PIC
 from VIVAANXMUSIC.utils.database import get_lang
 from strings import get_string
 
