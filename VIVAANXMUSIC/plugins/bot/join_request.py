@@ -1,7 +1,7 @@
+
 # =======================================================
-# 📩 JOIN REQUEST → PRIVATE WELCOME
-#
-# Original code ©️ kirti Bots (kirtibots), MIT License
+# JOIN REQUEST → PRIVATE WELCOME
+# VIVAANXMUSIC
 # =======================================================
 
 import html
@@ -16,25 +16,33 @@ from pyrogram.types import (
 
 import config
 from VIVAANXMUSIC import app
-from VIVAANXMUSIC.plugins.bot.start import VIVAANXMUSIC_PIC
+from config import START_VIDS
 from VIVAANXMUSIC.utils.database import get_lang
 from strings import get_string
 
 
 @app.on_chat_join_request()
 async def join_request_welcome(client, request: ChatJoinRequest):
+
     user = request.from_user
 
     if not user:
         return
 
     try:
+        # Language
         language = await get_lang(request.chat.id)
         _ = get_string(language)
 
-        user_chat_id = getattr(request, "user_chat_id", None) or user.id
+        # Private chat ID
+        user_chat_id = (
+            getattr(request, "user_chat_id", None)
+            or user.id
+        )
 
-        group_title = html.escape(request.chat.title or "ᴛʜɪs ɢʀᴏᴜᴘ")
+        group_title = html.escape(
+            request.chat.title or "THIS GROUP"
+        )
 
         caption = (
             f"<b>❏ ˹ᴡєʟᴄᴏϻє, {user.mention} 🇮🇳˼</b>\n\n"
@@ -53,31 +61,36 @@ async def join_request_welcome(client, request: ChatJoinRequest):
                     InlineKeyboardButton(
                         text=_["S_B_14"],
                         callback_data="abot_cb",
-                        style=enums.ButtonStyle.PRIMARY,
                     )
                 ],
                 [
                     InlineKeyboardButton(
                         text=_["S_B_6"],
                         url=config.SUPPORT_CHANNEL,
-                        style=enums.ButtonStyle.SUCCESS,
                     ),
                     InlineKeyboardButton(
                         text=_["S_B_9"],
                         url=config.SUPPORT_CHAT,
-                        style=enums.ButtonStyle.SUCCESS,
                     ),
                 ],
             ]
         )
 
+        # Send private welcome
         await app.send_photo(
             chat_id=user_chat_id,
-            photo=random.choice(shivi_PIC),
-            has_spoiler=True,
+            photo=random.choice(START_VIDS),
             caption=caption,
             reply_markup=keyboard,
         )
 
+        print(
+            f"[JOIN REQUEST] Welcome sent to {user.id}"
+        )
+
     except Exception as ex:
-        print(f"[JOIN REQUEST] {ex}")
+        print(
+            f"[JOIN REQUEST ERROR] "
+            f"User: {user.id} | {ex}"
+        )
+        
